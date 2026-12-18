@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
+// Set RUN_SPORTS_INTEGRATION=true to run the external API and database checks.
+const runSportsIntegration = process.env.RUN_SPORTS_INTEGRATION === "true";
 
 describe("Sports Data Integration - Real APIs Suite", () => {
-  it("1. TheSportsDB live API responds with real data using public key 123", async () => {
+  it("1. TheSportsDB live API responds with real data using public key 123", { skip: !runSportsIntegration }, async () => {
     const res = await fetch("https://www.thesportsdb.com/api/v1/json/123/all_sports.php");
     assert.equal(res.status, 200, "TheSportsDB should return HTTP 200");
     const data = await res.json();
@@ -29,7 +31,7 @@ describe("Sports Data Integration - Real APIs Suite", () => {
     console.log(`   ✔ TheSportsDB OK: Found ${sample.strEvent} on ${sample.dateEvent} (Badge: ${sample.strHomeTeamBadge?.slice(0, 45)}...)`);
   });
 
-  it("2. OpenLigaDB live API responds without key with real match data and club crests", async () => {
+  it("2. OpenLigaDB live API responds without key with real match data and club crests", { skip: !runSportsIntegration }, async () => {
     const leaguesRes = await fetch("https://api.openligadb.de/getavailableleagues");
     assert.equal(leaguesRes.status, 200, "OpenLigaDB leagues should return HTTP 200");
     const leagues = await leaguesRes.json();
@@ -52,7 +54,7 @@ describe("Sports Data Integration - Real APIs Suite", () => {
     console.log(`   ✔ OpenLigaDB OK: Match ${sample.team1.teamName} vs ${sample.team2.teamName} (Status finished: ${sample.matchIsFinished}, Icon: ${sample.team1.teamIconUrl?.slice(0, 45)}...)`);
   });
 
-  it("3. API-SPORTS key handling, rate limit budget & status validation", async () => {
+  it("3. API-SPORTS key handling, rate limit budget & status validation", { skip: !runSportsIntegration }, async () => {
     // If no key is configured, it must report instructions and official signup link
     const hasEnvKey = !!process.env.API_SPORTS_KEY;
     console.log(`   ℹ API-SPORTS Key configured in env: ${hasEnvKey ? "SIM" : "NÃO (Pronto para inserção)"}`);
@@ -183,7 +185,7 @@ describe("Sports Data Integration - Real APIs Suite", () => {
     console.log(`   ✔ Rate Limiter OK: 100 req/day tracked, remaining: ${updated.remainingToday}`);
   });
 
-  it("6. SportsSyncWorker stores real external matches in Prisma with odds and crests", async () => {
+  it("6. SportsSyncWorker stores real external matches in Prisma with odds and crests", { skip: !runSportsIntegration }, async () => {
     const storedEvents = await prisma.sportEvent.findMany({
       where: {
         externalSource: { in: ["THESPORTSDB", "OPENLIGADB", "API_SPORTS"] },

@@ -42,11 +42,11 @@ export async function verifyToken(token: string): Promise<TokenPayload | null> {
 
 export async function getSessionUser(): Promise<TokenPayload | null> {
   try {
-    const cookieStore = cookies();
+    const cookieStore = await cookies();
     let token = cookieStore.get("apex_session")?.value;
 
     if (!token) {
-      const headerList = headers();
+      const headerList = await headers();
       const authHeader = headerList.get("authorization");
       if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
         token = authHeader.substring(7).trim();
